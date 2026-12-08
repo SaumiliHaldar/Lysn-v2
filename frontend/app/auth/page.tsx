@@ -258,7 +258,7 @@ export default function AuthPage() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="John Doe"
-                    className="w-full rounded-lg border border-input bg-background px-4 h-10 text-sm transition-colors focus:border-primary/60 outline-none"
+                    className="w-full rounded-lg border border-input bg-background px-4 h-10 text-base sm:text-sm transition-colors focus:border-primary/60 outline-none"
                   />
                 </div>
                 <div>
@@ -271,7 +271,7 @@ export default function AuthPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@example.com"
-                      className="w-full rounded-lg border border-input bg-background pl-10 pr-4 h-10 text-sm transition-colors focus:border-primary/60 outline-none"
+                      className="w-full rounded-lg border border-input bg-background pl-10 pr-4 h-10 text-base sm:text-sm transition-colors focus:border-primary/60 outline-none"
                     />
                   </div>
                 </div>
@@ -339,7 +339,7 @@ export default function AuthPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@example.com"
-                      className="w-full rounded-lg border border-input bg-background pl-10 pr-4 h-10 text-sm transition-colors focus:border-primary/60 outline-none"
+                      className="w-full rounded-lg border border-input bg-background pl-10 pr-4 h-10 text-base sm:text-sm transition-colors focus:border-primary/60 outline-none"
                     />
                   </div>
                 </div>
@@ -353,7 +353,7 @@ export default function AuthPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your password"
-                      className="w-full rounded-lg border border-input bg-background pl-10 pr-10 h-10 text-sm transition-colors focus:border-primary/60 outline-none"
+                      className="w-full rounded-lg border border-input bg-background pl-10 pr-10 h-10 text-base sm:text-sm transition-colors focus:border-primary/60 outline-none"
                     />
                     <button
                       type="button"
@@ -436,7 +436,7 @@ export default function AuthPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@example.com"
-                      className="w-full rounded-lg border border-input bg-background pl-10 pr-4 h-10 text-sm transition-colors focus:border-primary/60 outline-none"
+                      className="w-full rounded-lg border border-input bg-background pl-10 pr-4 h-10 text-base sm:text-sm transition-colors focus:border-primary/60 outline-none"
                     />
                   </div>
                 </div>
@@ -533,7 +533,7 @@ export default function AuthPage() {
                           value={oldPassword}
                           onChange={(e) => setOldPassword(e.target.value)}
                           placeholder="From your email"
-                          className="w-full rounded-lg border border-input bg-background pl-10 pr-10 h-10 text-sm transition-colors focus:border-primary/60 outline-none"
+                          className="w-full rounded-lg border border-input bg-background pl-10 pr-10 h-10 text-base sm:text-sm transition-colors focus:border-primary/60 outline-none"
                         />
                         <button
                           type="button"
@@ -556,7 +556,7 @@ export default function AuthPage() {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="Create a strong password"
-                      className="w-full rounded-lg border border-input bg-background pl-10 pr-10 h-10 text-sm transition-colors focus:border-primary/60 outline-none"
+                      className="w-full rounded-lg border border-input bg-background pl-10 pr-10 h-10 text-base sm:text-sm transition-colors focus:border-primary/60 outline-none"
                     />
                     <button
                       type="button"

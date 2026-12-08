@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { useAudioPlayer } from "@/contexts/audio-player-context";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { formatDate, displayName } from "@/lib/utils";
 import { PaperCover } from "@/components/paper-cover";
 import {
@@ -31,6 +32,7 @@ export default function LibraryPage() {
   });
   const [searchQuery, setSearchQuery] = useState("");
   const { playAudio: playAudioGlobal, currentAudio, isPlaying, togglePlay, isPlayerOpen } = useAudioPlayer();
+  const router = useRouter();
 
   useEffect(() => {
     fetchData();
@@ -43,9 +45,8 @@ export default function LibraryPage() {
       setAudios(audioData.audios || []);
     } catch (err: any) {
       if (err.status === 401) {
-        toast.error("Sign in to see your library", {
-          description: "Log in or sign up to view your library",
-        });
+        router.push("/auth");
+        return;
       } else {
         toast.error("Failed to load library", {
           description: err.message || "Could not fetch your audio files.",
@@ -56,7 +57,11 @@ export default function LibraryPage() {
     }
   };
 
+  const isReady = (a: any) => a.status === "completed" && !!a.audio_id;
+
   const playAudio = (audio: any, index: number) => {
+    if (!isReady(audio)) return;
+
     if (currentAudio?.audio_id === audio.audio_id) {
         togglePlay();
         return;
@@ -66,7 +71,7 @@ export default function LibraryPage() {
       ...audio,
       url: api.audio.getUrl(audio.audio_id)
     };
-    playAudioGlobal(audioWithUrl, index, filteredAudios.map(a => ({ ...a, url: api.audio.getUrl(a.audio_id) })));
+    playAudioGlobal(audioWithUrl, index, filteredAudios.filter(isReady).map(a => ({ ...a, url: api.audio.getUrl(a.audio_id) })));
   };
 
   const handleDelete = (audioId: string, filename: string) => {
@@ -122,7 +127,7 @@ export default function LibraryPage() {
                 aria-label="Search your library"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 h-10 rounded-lg border border-input bg-card text-sm placeholder:text-muted-foreground transition-colors focus:outline-none focus:border-primary/60"
+                className="w-full pl-9 pr-3 h-10 rounded-lg border border-input bg-card text-base sm:text-sm placeholder:text-muted-foreground transition-colors focus:outline-none focus:border-primary/60"
               />
             </div>
 
@@ -166,11 +171,13 @@ export default function LibraryPage() {
             </div>
             <AnimatePresence mode="popLayout" initial={false}>
               {filteredAudios.map((audio, index) => {
-                const isCurrent = currentAudio?.audio_id === audio.audio_id;
+                const ready = isReady(audio);
+                const processing = audio.status === "processing";
+                const isCurrent = ready && currentAudio?.audio_id === audio.audio_id;
                 const isActive = isCurrent && isPlaying;
                 return (
                   <motion.div
-                    key={audio.audio_id}
+                    key={audio.id ?? audio.audio_id}
                     layout="position"
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
@@ -181,6 +188,7 @@ export default function LibraryPage() {
                       <span className={`font-mono text-sm tabular-nums text-muted-foreground group-hover:opacity-0 group-focus-within:opacity-0 ${isCurrent ? "opacity-0" : ""}`}>
                         {index + 1}
                       </span>
+                      {ready && (
                       <button
                         onClick={() => playAudio(audio, index)}
                         aria-label={isActive ? `Pause ${displayName(audio.filename)}` : `Play ${displayName(audio.filename)}`}
@@ -192,11 +200,13 @@ export default function LibraryPage() {
                           <Play className="h-4 w-4 ml-0.5" strokeWidth={1.5} fill="currentColor" />
                         )}
                       </button>
+                      )}
                     </div>
 
                     <button
                       onClick={() => playAudio(audio, index)}
-                      className="flex min-w-0 items-center gap-4 text-left"
+                      disabled={!ready}
+                      className="flex min-w-0 items-center gap-4 text-left disabled:cursor-default"
                       tabIndex={-1}
                     >
                       <PaperCover title={displayName(audio.filename)} />
@@ -206,19 +216,15 @@ export default function LibraryPage() {
                           {displayName(audio.filename)}
                         </span>
                       </span>
-                      <span className="block sm:hidden font-mono text-xs tabular-nums text-muted-foreground">
-                        {formatDate(audio.uploaded)}
-                      </span>
+                      <StatusOr audio={audio} processing={processing} className="block sm:hidden" />
                       </span>
                     </button>
 
-                    <span className="hidden sm:block font-mono text-xs tabular-nums text-muted-foreground">
-                      {formatDate(audio.uploaded)}
-                    </span>
+                    <StatusOr audio={audio} processing={processing} className="hidden sm:block" />
 
                     <button
-                      onClick={() => handleDelete(audio.audio_id, audio.filename)}
-                      disabled={deletingId === audio.audio_id}
+                      onClick={() => ready && handleDelete(audio.audio_id, audio.filename)}
+                      disabled={deletingId === audio.audio_id || !ready}
                       aria-label={`Delete ${displayName(audio.filename)}`}
                       className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground opacity-0 transition-[opacity,color,background-color] hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100 disabled:opacity-50 max-sm:opacity-100"
                     >
@@ -256,5 +262,23 @@ export default function LibraryPage() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+// Date for finished files, otherwise where the conversion stands
+function StatusOr({ audio, processing, className }: { audio: any; processing: boolean; className: string }) {
+  return (
+    <span className={className}>
+      {processing ? (
+        <span className="inline-flex items-center gap-1.5 text-xs text-primary">
+          <span className="h-3 w-3 animate-spin rounded-full border-[1.5px] border-current border-t-transparent" aria-hidden />
+          Converting
+        </span>
+      ) : audio.status === "error" ? (
+        <span className="text-xs text-destructive">Conversion failed</span>
+      ) : (
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">{formatDate(audio.uploaded)}</span>
+      )}
+    </span>
   );
 }
