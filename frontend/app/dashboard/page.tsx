@@ -292,14 +292,14 @@ export default function DashboardPage() {
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialog.open} onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}>
-        <AlertDialogContent className="w-[90%] sm:w-full">
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this audio?</AlertDialogTitle>
             <AlertDialogDescription>
               &ldquo;{displayName(deleteDialog.filename)}&rdquo; will be removed from your library. This cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+          <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setDeleteDialog({ open: false, audioId: "", filename: "" })} className="mt-0">
               Cancel
             </AlertDialogCancel>

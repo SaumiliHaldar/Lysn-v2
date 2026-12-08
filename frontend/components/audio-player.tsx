@@ -134,23 +134,12 @@ export function AudioPlayer() {
   return (
     <AnimatePresence>
       <div className="fixed inset-0 pointer-events-none z-50">
-        {/* Backdrop for mobile */}
-        {isMobile && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="absolute inset-0 bg-black/60 pointer-events-auto"
-            onClick={closePlayer}
-          />
-        )}
 
         <motion.div
-          initial={isMobile ? { y: "100%", opacity: 0 } : { x: 400, opacity: 0 }}
+          initial={isMobile ? { y: 16, opacity: 0 } : { x: 400, opacity: 0 }}
           animate={isMobile ? { y: 0, opacity: 1 } : { x: 0, opacity: 1 }}
-          exit={isMobile ? { y: "100%", opacity: 0 } : { x: 400, opacity: 0 }}
-          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+          exit={isMobile ? { y: 16, opacity: 0 } : { x: 400, opacity: 0 }}
+          transition={{ duration: isMobile ? 0.25 : 0.4, ease: [0.22, 1, 0.36, 1] }}
           className={`absolute pointer-events-auto bg-card overflow-hidden ${
             isMobile
               ? "inset-0 h-[100dvh]"
@@ -159,7 +148,8 @@ export function AudioPlayer() {
         >
           <div className="flex flex-col h-full">
             {/* Tabs and close */}
-            <div className="flex items-center justify-between gap-3 border-b border-border p-4">
+            {/* same height and inset as the navbar, so the bar it slides over lines up */}
+            <div className={`flex h-[65px] shrink-0 items-center justify-between gap-3 border-b border-border ${isMobile ? "px-4" : "px-6"}`}>
               <div role="tablist" className="flex items-center gap-1 rounded-lg bg-secondary p-1">
                 {tabs.map((t) => (
                   <button
@@ -184,8 +174,8 @@ export function AudioPlayer() {
               </button>
             </div>
 
-            <div className={`flex flex-col flex-1 overflow-hidden ${isMobile ? "px-6 pb-6" : "p-6"}`}>
-              <div className="flex-1 overflow-hidden mb-6 mt-4">
+            <div className={`flex flex-col flex-1 overflow-hidden ${isMobile ? "px-4 pb-6" : "px-6 pb-6"}`}>
+              <div className="flex-1 overflow-hidden mb-6 pt-6">
                 <AnimatePresence mode="wait">
                   {viewMode === "player" && (
                     <motion.div
@@ -219,7 +209,6 @@ export function AudioPlayer() {
                       transition={{ duration: 0.2 }}
                       className="flex flex-col h-full overflow-y-auto"
                     >
-                      <h4 className="mb-4 font-serif text-xl text-foreground">Chapters</h4>
                       <ol className="space-y-1">
                         {currentAudio.chapters?.map((chapter: any, i: number) => {
                           const chapters = currentAudio.chapters || [];
@@ -261,7 +250,6 @@ export function AudioPlayer() {
                       transition={{ duration: 0.2 }}
                       className="flex flex-col h-full overflow-y-auto"
                     >
-                      <h4 className="mb-4 font-serif text-xl text-foreground">Quiz</h4>
                       {showResults && (
                         <div className="mb-6 rounded-xl border border-border bg-secondary p-5 text-center">
                           <p className="text-sm text-muted-foreground">
