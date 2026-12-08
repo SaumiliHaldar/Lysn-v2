@@ -54,6 +54,14 @@ export default function DashboardPage() {
     }
   };
 
+  // Refresh the list while anything is still converting, so rows flip to ready on their own
+  const hasProcessing = audios.some(a => a.status === "processing");
+  useEffect(() => {
+    if (!hasProcessing) return;
+    const t = setInterval(() => api.audio.list().then(d => setAudios(d.audios)).catch(() => {}), 5000);
+    return () => clearInterval(t);
+  }, [hasProcessing]);
+
   const handleLogout = async () => {
     await api.auth.logout();
     window.location.href = "/";
@@ -92,7 +100,7 @@ export default function DashboardPage() {
       // Refresh the audio list
       await fetchData();
       toast.success("Audio deleted", {
-        description: `"${filename}" has been removed from your library.`,
+        description: `"${displayName(filename)}" has been removed from your library.`,
       });
     } catch (err: any) {
       toast.error("Delete failed", {
@@ -104,7 +112,8 @@ export default function DashboardPage() {
   };
 
   // Backend returns oldest first; "uploaded" is "YYYY-MM-DD HH:MM:SS" so it sorts as a string
-  const latest = audios.filter(isReady).reduce<any>((a, b) => (!a || (b.uploaded ?? "") > (a.uploaded ?? "") ? b : a), null);
+  // the list comes newest first, and "uploaded" is display text that cannot be compared
+  const latest = audios.find(isReady) ?? null;
 
   if (isLoading) {
     return (
@@ -246,7 +255,7 @@ export default function DashboardPage() {
                             Converting
                           </span>
                         ) : failed ? (
-                          <span className="text-xs text-destructive">Conversion failed{audio.error ? ` · ${audio.error}` : ""}</span>
+                          <span className="text-xs text-destructive">Conversion failed</span>
                         ) : (
                           <span className="font-mono text-xs tabular-nums text-muted-foreground">{formatDate(audio.uploaded)}</span>
                         )}
@@ -268,13 +277,13 @@ export default function DashboardPage() {
                       </button>
                       )}
                       <button
-                        onClick={() => ready && handleDelete(audio.audio_id, audio.filename)}
-                        disabled={deletingId === audio.audio_id || !ready}
+                        onClick={() => handleDelete(audio.audio_id ?? audio.id, audio.filename)}
+                        disabled={processing || deletingId === (audio.audio_id ?? audio.id)}
                         aria-label="Delete audio"
                         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50 disabled:cursor-not-allowed"
                         title="Delete audio"
                       >
-                        {deletingId === audio.audio_id ? (
+                        {deletingId === (audio.audio_id ?? audio.id) ? (
                           <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                         ) : (
                           <Trash2 className="h-4 w-4" strokeWidth={1.5} />

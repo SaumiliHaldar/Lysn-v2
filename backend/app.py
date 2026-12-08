@@ -29,6 +29,13 @@ client = MongoClient(MONGO_URI)
 db = client["lysn"]
 users = db["users"]
 audio_metadata = db["audio_metadata"]
+
+# Conversions run as in-process background tasks, so a restart kills any that were mid-way.
+# shortcut: assumes one server process; with several workers, move conversions to a job queue.
+audio_metadata.update_many(
+    {"status": "processing"},
+    {"$set": {"status": "error", "error": "Interrupted by a server restart"}},
+)
 # Ensure unique index on (user, filename) to prevent duplicates per user
 try:
     audio_metadata.create_index([("user", 1), ("filename", 1)], unique=True)
@@ -654,16 +661,21 @@ def list_audios(email: str = Depends(get_current_user)):
 def delete_audio(audio_id: str, email: str = Depends(get_current_user)):
     """Delete audio file from GridFS and metadata from database"""
     try:
-        # Verify the audio belongs to the user
-        metadata = audio_metadata.find_one({"audio_id": ObjectId(audio_id), "user": email})
+        if not ObjectId.is_valid(audio_id):
+            raise HTTPException(status_code=400, detail="Invalid ID")
+        # Accepts the audio id, or the record id for failed conversions that never got audio
+        oid = ObjectId(audio_id)
+        metadata = audio_metadata.find_one({"$or": [{"audio_id": oid}, {"_id": oid}], "user": email})
         if not metadata:
             raise HTTPException(status_code=404, detail="Audio not found or unauthorized")
-        
-        # Delete from GridFS (this removes all chunks automatically)
-        fs.delete(ObjectId(audio_id))
-        
-        # Delete metadata from database
-        audio_metadata.delete_one({"audio_id": ObjectId(audio_id)})
+        if metadata.get("status") == "processing":
+            raise HTTPException(status_code=409, detail="Still converting, try again when it finishes")
+
+        if metadata.get("audio_id"):
+            # Delete from GridFS (this removes all chunks automatically)
+            fs.delete(metadata["audio_id"])
+
+        audio_metadata.delete_one({"_id": metadata["_id"]})
         
         return {"message": "Audio deleted successfully", "audio_id": audio_id}
     except HTTPException:

@@ -38,16 +38,24 @@ export default function LibraryPage() {
     fetchData();
   }, []);
 
-  const fetchData = async () => {
+  // Refresh quietly while anything is still converting, so rows flip to ready on their own
+  const hasProcessing = audios.some(a => a.status === "processing");
+  useEffect(() => {
+    if (!hasProcessing) return;
+    const t = setInterval(() => fetchData(true), 5000);
+    return () => clearInterval(t);
+  }, [hasProcessing]);
+
+  const fetchData = async (quiet = false) => {
     try {
-      setIsLoading(true);
+      if (!quiet) setIsLoading(true);
       const audioData = await api.audio.list();
       setAudios(audioData.audios || []);
     } catch (err: any) {
       if (err.status === 401) {
         router.push("/auth");
         return;
-      } else {
+      } else if (!quiet) {
         toast.error("Failed to load library", {
           description: err.message || "Could not fetch your audio files.",
         });
@@ -87,7 +95,7 @@ export default function LibraryPage() {
       await api.audio.delete(audioId);
       await fetchData();
       toast.success("Audio deleted", {
-        description: `"${filename}" has been removed from your library.`,
+        description: `"${displayName(filename)}" has been removed from your library.`,
       });
     } catch (err: any) {
       toast.error("Delete failed", {
@@ -97,6 +105,8 @@ export default function LibraryPage() {
       setDeletingId(null);
     }
   };
+
+  const readyCount = audios.filter(isReady).length;
 
   const filteredAudios = audios.filter(audio =>
     audio.filename.toLowerCase().includes(searchQuery.toLowerCase())
@@ -112,7 +122,7 @@ export default function LibraryPage() {
             <div>
               <h1 className="font-serif text-3xl font-normal tracking-tight">Your library</h1>
               <p className="mt-1 font-mono text-sm tabular-nums text-muted-foreground">
-                {audios.length} {audios.length === 1 ? 'audio file' : 'audio files'}
+                {readyCount} {readyCount === 1 ? 'audio file' : 'audio files'}
               </p>
             </div>
           </div>
@@ -223,12 +233,12 @@ export default function LibraryPage() {
                     <StatusOr audio={audio} processing={processing} className="hidden sm:block" />
 
                     <button
-                      onClick={() => ready && handleDelete(audio.audio_id, audio.filename)}
-                      disabled={deletingId === audio.audio_id || !ready}
+                      onClick={() => handleDelete(audio.audio_id ?? audio.id, audio.filename)}
+                      disabled={processing || deletingId === (audio.audio_id ?? audio.id)}
                       aria-label={`Delete ${displayName(audio.filename)}`}
                       className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground opacity-0 transition-[opacity,color,background-color] hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100 disabled:opacity-50 max-sm:opacity-100"
                     >
-                      {deletingId === audio.audio_id ? (
+                      {deletingId === (audio.audio_id ?? audio.id) ? (
                         <div className="h-4 w-4 animate-spin rounded-full border-2 border-destructive/20 border-t-destructive" />
                       ) : (
                         <Trash2 className="h-4 w-4" strokeWidth={1.5} />
