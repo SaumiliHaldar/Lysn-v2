@@ -26,7 +26,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
   return (
     <AudioPlayerProvider>
       <Navbar />
-      <main className="pt-16 min-h-screen">
+      <main className="flex flex-col min-h-dvh pt-16">
         {children}
       </main>
       {!isAuthPage && <Footer />}
