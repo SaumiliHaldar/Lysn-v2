@@ -24,7 +24,6 @@ export default function AuthPage() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const [isNewUser, setIsNewUser] = useState(false);
   const [otpTimer, setOtpTimer] = useState(0);
   const [canResendOtp, setCanResendOtp] = useState(false);
   const router = useRouter();
@@ -103,14 +102,9 @@ export default function AuthPage() {
         setStep("set-password");
       } else {
         const response = await api.auth.verifyOtp(email, otp, name);
-        // Check if this is a new user by trying to get user info
-        try {
-          const userInfo = await api.auth.getMe();
-          // If user has no password set or is new, show set-password
-          setIsNewUser(true);
+        if (response.is_new_user) {
           setStep("set-password");
-        } catch {
-          // Existing user, redirect to home
+        } else {
           setStep("success");
           window.dispatchEvent(new Event("auth-change"));
           setTimeout(() => window.location.href = "/", 800);

@@ -245,7 +245,7 @@ def verify_otp(background_tasks: BackgroundTasks, request: Request, response: Re
         **cookie_settings
     )
 
-    return {"message": "OTP verified", "email": email, "name": update_fields["name"]}
+    return {"message": "OTP verified", "email": email, "name": update_fields["name"], "is_new_user": is_new_user}
 
 
 @app.post("/auth/login")
