@@ -1,14 +1,13 @@
 import type { NextConfig } from "next";
 
+const backendUrl = process.env.BACKEND_URL;
+
 const nextConfig: NextConfig = {
   // Hugging Face answers CORS preflights without allow-credentials, so API calls go through this site instead.
   async rewrites() {
-    return [
-      {
-        source: "/api/:path*",
-        destination: "https://saumilihaldar-lysn.hf.space/:path*",
-      },
-    ];
+    return backendUrl
+      ? [{ source: "/api/:path*", destination: `${backendUrl}/:path*` }]
+      : [];
   },
 };
 
